@@ -78,11 +78,11 @@ class DatasetIsolationTests(APITestCase):
 
     def test_user_sees_only_own_datasets(self):
         resp = self.client.get("/api/datasets/")
-        self.assertEqual(len(resp.data), 1)
+        self.assertEqual(resp.data["count"], 1)
 
         self.client.force_authenticate(user=self.user_b)
         resp = self.client.get("/api/datasets/")
-        self.assertEqual(len(resp.data), 0)
+        self.assertEqual(resp.data["count"], 0)
 
     def test_user_cannot_access_other_users_dataset(self):
         self.client.force_authenticate(user=self.user_b)

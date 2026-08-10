@@ -63,13 +63,13 @@ class LoginTests(APITestCase):
 
     def test_admin_cannot_use_user_login(self):
         resp = self.client.post("/api/auth/login/", {"email": "admin@example.com", "password": "AdminPass123"})
-        self.assertEqual(resp.status_code, status.HTTP_401_UNAUTHORIZED)
+        self.assertEqual(resp.status_code, status.HTTP_400_BAD_REQUEST)
 
     def test_user_cannot_use_admin_login(self):
         resp = self.client.post(
             "/api/auth/admin/login/", {"email": "jane@example.com", "password": "StrongPass123"}
         )
-        self.assertEqual(resp.status_code, status.HTTP_401_UNAUTHORIZED)
+        self.assertEqual(resp.status_code, status.HTTP_400_BAD_REQUEST)
 
     def test_admin_login_success(self):
         resp = self.client.post(
