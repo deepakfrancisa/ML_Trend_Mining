@@ -7,10 +7,12 @@ import AuthLayout from "@/components/AuthLayout";
 import api, { apiErrorMessage } from "@/lib/api";
 import { setTokens } from "@/lib/auth";
 import { useToast } from "@/components/Toast";
+import { useAuth } from "@/lib/AuthContext";
 
 export default function LoginPage() {
   const router = useRouter();
   const { show } = useToast();
+  const { refresh } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -23,6 +25,7 @@ export default function LoginPage() {
     try {
       const resp = await api.post("/api/auth/login/", { email, password });
       setTokens(resp.data.access, resp.data.refresh);
+      await refresh();
       show("Welcome back!", "success");
       router.push("/dashboard");
     } catch (err) {
