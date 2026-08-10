@@ -11,9 +11,8 @@ import nltk
 import pandas as pd
 from nltk.corpus import stopwords
 from nltk.stem import WordNetLemmatizer
-from nltk.tokenize import word_tokenize
 
-for pkg in ["punkt", "punkt_tab", "stopwords", "wordnet", "omw-1.4"]:
+for pkg in ["stopwords", "wordnet", "omw-1.4"]:
     try:
         nltk.data.find(pkg)
     except LookupError:
@@ -21,6 +20,25 @@ for pkg in ["punkt", "punkt_tab", "stopwords", "wordnet", "omw-1.4"]:
 
 STOPWORDS = set(stopwords.words("english"))
 LEMMATIZER = WordNetLemmatizer()
+_LEMMA_CACHE: dict[str, str] = {}
+
+# Text is already lowercased and stripped to [a-z\s] before this runs, so a
+# plain regex split is equivalent to NLTK's word_tokenize here but far
+# cheaper (no punctuation/contraction handling needed) and is what actually
+# dominates preprocessing time on large datasets.
+TOKEN_RE = re.compile(r"[a-z]{3,}")
+
+
+def _lemmatize_cached(token: str) -> str:
+    """WordNetLemmatizer does a corpus lookup per call; across thousands of
+    documents the same common words repeat constantly, so memoizing on the
+    (small) unique-token vocabulary avoids the vast majority of those calls
+    without changing the output."""
+    cached = _LEMMA_CACHE.get(token)
+    if cached is None:
+        cached = LEMMATIZER.lemmatize(token)
+        _LEMMA_CACHE[token] = cached
+    return cached
 
 
 def clean_text(text: str) -> str:
@@ -31,14 +49,9 @@ def clean_text(text: str) -> str:
     text = re.sub(r"http\S+|www\.\S+", " ", text)
     text = re.sub(r"\$.*?\$", " ", text)
     text = re.sub(r"[^a-z\s]", " ", text)
-    text = re.sub(r"\s+", " ", text).strip()
 
-    tokens = word_tokenize(text)
-    tokens = [
-        LEMMATIZER.lemmatize(tok)
-        for tok in tokens
-        if tok not in STOPWORDS and len(tok) > 2
-    ]
+    tokens = TOKEN_RE.findall(text)
+    tokens = [_lemmatize_cached(tok) for tok in tokens if tok not in STOPWORDS]
     return " ".join(tokens)
 
 

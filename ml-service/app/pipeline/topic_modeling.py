@@ -16,7 +16,7 @@ EMBEDDING_MODEL_NAME = "all-MiniLM-L6-v2"
 
 def generate_embeddings(texts, model_name: str = EMBEDDING_MODEL_NAME):
     model = SentenceTransformer(model_name)
-    embeddings = model.encode(texts, show_progress_bar=True, batch_size=32)
+    embeddings = model.encode(texts, show_progress_bar=True, batch_size=64)
     return embeddings, model
 
 
@@ -27,7 +27,9 @@ def build_topic_model(random_state: int = 42, nr_topics=50) -> BERTopic:
         min_dist=0.0,
         metric="cosine",
         random_state=random_state,
-        low_memory=True,
+        # low_memory trades speed for a smaller memory footprint; for typical
+        # upload sizes on a dev machine the speed is worth the extra RAM.
+        low_memory=False,
     )
     hdbscan_model = HDBSCAN(
         min_cluster_size=15,
