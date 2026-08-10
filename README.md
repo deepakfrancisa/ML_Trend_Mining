@@ -39,7 +39,24 @@ contains the parameterized versions actually used by the running system.
 
 ## Running it locally
 
-Three processes, three terminals:
+Three processes need to run at once: Django (8000), the FastAPI ml-service
+(8001), and Next.js (3000).
+
+### Option A — VS Code tasks (recommended, stays inside VS Code)
+
+Open this folder in VS Code, then **Terminal → Run Task… → Start All
+Services** (or press `Ctrl+Shift+B`, since it's the default build task). This
+opens three dedicated terminal panels *inside* VS Code's integrated
+terminal — no separate OS windows. To stop everything, click the trash-can
+icon on each terminal panel, or run **Terminal → Kill All Terminals**.
+
+First time only:
+```bash
+cd backend && ../.venv/Scripts/python.exe manage.py migrate
+cd ../frontend && npm install
+```
+
+### Option B — manual, three terminals
 
 ```bash
 # 1. Django backend (http://127.0.0.1:8000)
@@ -56,6 +73,10 @@ cd frontend
 npm install   # first time only
 npm run dev
 ```
+
+Only run one frontend instance at a time — if port 3000 is already taken,
+Next.js silently falls back to 3001/3002/etc., which breaks login (Django's
+CORS config only allows `http://localhost:3000`).
 
 Ollama needs to be running separately (`ollama serve`, or it runs automatically
 as a background service once installed) with the model pulled:
