@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { useApiData } from "@/lib/useApiData";
 import { PageHeader, LoadingState, ErrorState } from "@/components/ModulePage";
 import { Topic } from "@/lib/types";
 
-export default function KeywordsPage() {
+function KeywordsPageContent() {
   const { id } = useParams();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -84,5 +84,13 @@ export default function KeywordsPage() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function KeywordsPage() {
+  return (
+    <Suspense fallback={<LoadingState />}>
+      <KeywordsPageContent />
+    </Suspense>
   );
 }

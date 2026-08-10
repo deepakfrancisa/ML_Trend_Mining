@@ -5,14 +5,14 @@ import TopNav from "@/components/TopNav";
 import { AnalysisSidebar } from "@/components/Sidebar";
 import { AnalysisProvider, useAnalysis } from "@/lib/AnalysisContext";
 
-function AnalysisChrome({ children }: { children: React.ReactNode }) {
+function AnalysisChrome({ analysisId, children }: { analysisId: number; children: React.ReactNode }) {
   const { analysis, loading } = useAnalysis();
 
   return (
     <div className="flex min-h-screen flex-col">
       <TopNav />
       <div className="flex flex-1">
-        <AnalysisSidebar analysisId={analysis?.id ?? 0} analysisCode={analysis?.code} />
+        <AnalysisSidebar analysisId={analysisId} analysisCode={analysis?.code} />
         <main className="flex-1 p-6">
           {loading ? (
             <p className="text-sm text-slate-400">Loading analysis...</p>
@@ -53,7 +53,7 @@ export default function AnalysisLayout({
   return (
     <RequireAuth>
       <AnalysisProvider analysisId={analysisId}>
-        <AnalysisChrome>{children}</AnalysisChrome>
+        <AnalysisChrome analysisId={analysisId}>{children}</AnalysisChrome>
       </AnalysisProvider>
     </RequireAuth>
   );
