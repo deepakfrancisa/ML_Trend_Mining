@@ -20,6 +20,11 @@ frontend/.next/
 frontend/.env.local
 frontend/out/
 
+# Large regenerable ML artifacts (exceed GitHub's 100MB limit; rebuild via
+# preprocessing.py / topic_modeling.py)
+data/topics_dataset.csv
+data/cleaned_dataset.csv
+
 # IDE
 .idea/
 
