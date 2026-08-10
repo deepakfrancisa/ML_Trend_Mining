@@ -55,7 +55,7 @@ from xai_explain import train_explainer_classifier, explain_paper
 app = Flask(__name__)
 
 # ---- FIXED: point to the merged multi-year dataset ----
-DATA_PATH    = "data/arxiv_multiyear.csv"
+DATA_PATH    = "data/arxiv_threeyear.csv"
 TOPICS_CACHE = "data/topics_dataset.csv"
 
 _cache = {}
