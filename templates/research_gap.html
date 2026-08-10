@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block content %}
+<p class="page-title">Research Gap Dashboard</p>
+<p class="page-sub">Identify future research opportunities in Machine Learning</p>
+
+<div class="two-col">
+  <div>
+    <p class="section-title">Fast-Growing Research Areas</p>
+    <div class="chart-box frame" style="padding:0">
+      <table class="data-table">
+        <thead><tr><th>Topic</th><th>Growth</th><th>Total Papers</th></tr></thead>
+        <tbody>
+          {% for row in fast_growing %}
+          <tr>
+            <td>{{ row.Topic_Label[:45] }}{% if row.Topic_Label|length > 45 %}…{% endif %}</td>
+            <td style="color:var(--green);font-weight:600">▲ {{ row.Growth | int }}</td>
+            <td>{{ row.Total_Papers | int }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div>
+    <p class="section-title">Less-Explored Topics</p>
+    <div class="chart-box frame" style="padding:0">
+      <table class="data-table">
+        <thead><tr><th>Topic</th><th>Total Papers</th><th>Growth</th></tr></thead>
+        <tbody>
+          {% for row in less_explored %}
+          <tr>
+            <td>{{ row.Topic_Label[:45] }}{% if row.Topic_Label|length > 45 %}…{% endif %}</td>
+            <td>{{ row.Total_Papers | int }}</td>
+            <td style="color:var(--amber);font-weight:600">{{ row.Growth | int }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="info-box">
+  Topics with <strong>low Total Papers but positive Growth</strong> are emerging,
+  under-explored research opportunities — worth investigating before they get crowded.
+</div>
+{% endblock %}

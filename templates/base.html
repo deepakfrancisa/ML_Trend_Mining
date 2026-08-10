@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>ML Research Trend Explorer</title>
+<script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+
+  :root{
+    --bg:#06090c;
+    --panel:#0a0f14;
+    --panel-alt:#0d1319;
+    --cyan:#00e5ff;
+    --cyan-dim:rgba(0,229,255,.20);
+    --cyan-faint:rgba(0,229,255,.06);
+    --amber:#ffb000;
+    --amber-dim:rgba(255,176,0,.16);
+    --green:#39ff8c;
+    --red:#ff5c5c;
+    --text:#d9e6ec;
+    --text-dim:#5f7883;
+    --text-faint:#39474e;
+  }
+
+  html{background:var(--bg)}
+  body{display:flex;min-height:100vh;background:var(--bg);color:var(--text);
+       font-family:'JetBrains Mono',Consolas,monospace;font-size:13px;
+       -webkit-font-smoothing:antialiased;
+       background-image:
+         linear-gradient(var(--cyan-faint) 1px, transparent 1px),
+         linear-gradient(90deg, var(--cyan-faint) 1px, transparent 1px);
+       background-size:28px 28px}
+
+  .head-font{font-family:'Jost',sans-serif}
+
+  /* ── corner-bracket frame (pure CSS, no extra markup) ── */
+  .frame{
+    position:relative;
+    background:var(--panel);
+    border:1px solid rgba(0,229,255,.12);
+    background-image:
+      linear-gradient(to right, var(--cyan) 2px, transparent 2px),
+      linear-gradient(to bottom, var(--cyan) 2px, transparent 2px),
+      linear-gradient(to left, var(--cyan) 2px, transparent 2px),
+      linear-gradient(to top, var(--cyan) 2px, transparent 2px),
+      linear-gradient(to right, var(--cyan) 2px, transparent 2px),
+      linear-gradient(to bottom, var(--cyan) 2px, transparent 2px),
+      linear-gradient(to left, var(--cyan) 2px, transparent 2px),
+      linear-gradient(to top, var(--cyan) 2px, transparent 2px);
+    background-repeat:no-repeat;
+    background-size:14px 2px, 2px 14px, 14px 2px, 2px 14px,
+                     14px 2px, 2px 14px, 14px 2px, 2px 14px;
+    background-position:top left, top left, top right, top right,
+                         bottom right, bottom right, bottom left, bottom left;
+  }
+
+  /* ── Sidebar ── */
+  .sidebar{width:266px;min-height:100vh;background:var(--panel);padding:0;
+           display:flex;flex-direction:column;flex-shrink:0;
+           border-right:1px solid rgba(0,229,255,.14)}
+  .sidebar-brand{margin:22px 22px 20px;padding:22px 20px}
+  .sidebar-brand h2{font-family:'Jost',sans-serif;font-size:19px;font-weight:700;
+                    color:var(--cyan);letter-spacing:2px;text-transform:uppercase;
+                    text-shadow:0 0 14px rgba(0,229,255,.45)}
+  .sidebar-brand p{font-size:9.5px;letter-spacing:.5px;color:var(--amber);
+                   margin-top:9px}
+  .sidebar nav{padding:8px 0;flex:1}
+  .sidebar nav a{display:flex;align-items:center;gap:12px;padding:13px 26px;
+                 color:var(--text-dim);text-decoration:none;
+                 font-size:11.5px;font-weight:500;
+                 text-transform:uppercase;letter-spacing:1.4px;
+                 border-left:2px solid transparent;
+                 transition:background .15s,color .15s,border-color .15s}
+  .sidebar nav a .num{color:var(--text-faint);font-size:11px}
+  .sidebar nav a:hover{background:var(--cyan-faint);color:var(--text)}
+  .sidebar nav a.active{background:var(--cyan-faint);color:var(--cyan);
+                        border-left-color:var(--cyan);
+                        text-shadow:0 0 10px rgba(0,229,255,.35)}
+  .sidebar nav a.active .num{color:var(--cyan)}
+  .sidebar-foot{margin:0 22px 24px;padding-top:16px;border-top:1px dashed rgba(0,229,255,.18)}
+  .sidebar-foot p{font-size:9.5px;letter-spacing:.8px;color:var(--text-faint)}
+
+  /* ── Main content ── */
+  .main{flex:1;padding:44px 52px 64px;overflow-y:auto;max-width:1340px;position:relative}
+  .page-title{font-family:'Jost',sans-serif;font-size:26px;font-weight:700;
+             color:var(--text);letter-spacing:1px;text-transform:uppercase;
+             margin-bottom:10px}
+  .page-title::before{content:"◢ ";color:var(--cyan)}
+  .page-sub{font-size:12px;color:var(--text-dim);margin-bottom:26px}
+  .page-sub::before{content:"// "; color:var(--amber)}
+
+  /* ── Metric cards ── */
+  .metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-bottom:34px}
+  .metric-card{padding:20px 20px 18px}
+  .metric-card .value{font-size:30px;font-weight:700;color:var(--cyan);
+                      text-shadow:0 0 16px rgba(0,229,255,.35)}
+  .metric-card .label{font-size:10px;text-transform:uppercase;letter-spacing:1.2px;
+                      color:var(--amber);margin-top:9px}
+
+  /* ── Section titles ── */
+  .section-title{font-size:11.5px;font-weight:600;
+                 text-transform:uppercase;letter-spacing:1.6px;color:var(--cyan);
+                 margin-bottom:14px;margin-top:36px;padding-bottom:9px;
+                 border-bottom:1px solid rgba(0,229,255,.16)}
+  .section-title::before{content:"> "}
+
+  /* ── Chart container ── */
+  .chart-box{padding:20px;margin-bottom:26px}
+
+  /* ── Tables ── */
+  .data-table{width:100%;border-collapse:collapse;font-size:12.5px}
+  .data-table th{background:transparent;color:var(--cyan);padding:11px 14px;
+                 text-align:left;font-weight:600;
+                 text-transform:uppercase;letter-spacing:1px;font-size:10.5px;
+                 border-bottom:1px solid rgba(0,229,255,.3)}
+  .data-table td{padding:11px 14px;border-bottom:1px solid rgba(0,229,255,.08);color:var(--text)}
+  .data-table tr:hover td{background:var(--cyan-faint)}
+
+  /* ── Two-column grid ── */
+  .two-col{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+
+  /* ── Select / input ── */
+  select,input{background:var(--panel-alt);border:1px solid rgba(0,229,255,.25);color:var(--cyan);
+               padding:11px 14px;font-size:12.5px;outline:none;
+               width:100%;margin-bottom:18px;font-family:'JetBrains Mono',monospace}
+  select:focus,input:focus{border-color:var(--cyan);box-shadow:0 0 0 1px rgba(0,229,255,.3)}
+
+  /* ── Button ── */
+  .btn{background:transparent;color:var(--cyan);border:1px solid var(--cyan);padding:12px 26px;
+       cursor:pointer;font-family:'JetBrains Mono',monospace;
+       font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:1.6px;
+       transition:background .15s,color .15s}
+  .btn::before{content:"[ "}
+  .btn::after{content:" ]"}
+  .btn:hover{background:var(--cyan);color:#00181c}
+  .btn:disabled{background:transparent;color:var(--text-faint);border-color:var(--text-faint);cursor:not-allowed}
+
+  /* ── Keyword pills ── */
+  .pills{display:flex;flex-wrap:wrap;gap:9px;margin-bottom:18px}
+  .pill{background:transparent;color:var(--cyan);border:1px solid rgba(0,229,255,.35);
+        padding:5px 12px;font-size:11px;font-weight:500;letter-spacing:.3px}
+
+  /* ── Info box ── */
+  .info-box{background:var(--amber-dim);border-left:2px solid var(--amber);
+            padding:16px 20px;color:var(--text);font-size:12.5px;margin-top:18px;line-height:1.7}
+  .info-box::before{content:"// NOTE  "; color:var(--amber);font-weight:700;letter-spacing:1px}
+
+  /* ── Spinner ── */
+  #spinner{display:none;margin:24px auto;text-align:center;color:var(--cyan);font-size:12.5px}
+  #spinner::after{content:"_";animation:blink 1s step-start infinite}
+  @keyframes blink{50%{opacity:0}}
+
+  /* ── Result cards ── */
+  .result-card{padding:20px 22px;margin-bottom:14px;border-left:2px solid var(--cyan)}
+  .result-card .topic-badge{display:inline-block;background:var(--cyan);color:#00181c;
+                             padding:5px 13px;font-size:10.5px;font-weight:700;
+                             text-transform:uppercase;letter-spacing:1px;margin-bottom:8px}
+  .result-card .confidence{color:var(--green);font-weight:700;text-shadow:0 0 8px rgba(57,255,140,.4)}
+  .label-eyebrow{color:var(--text-dim);font-size:10.5px;
+                 font-weight:600;text-transform:uppercase;letter-spacing:1.4px;
+                 display:block;margin-bottom:10px}
+  .label-eyebrow::before{content:"$ "; color:var(--amber)}
+</style>
+</head>
+<body>
+<aside class="sidebar">
+  <div class="sidebar-brand frame">
+    <h2>ML_Trends</h2>
+    <p>// research intelligence system</p>
+  </div>
+  <nav>
+    <a href="/"               class="{{ 'active' if active=='home'  else '' }}"><span class="num">[01]</span> Overview</a>
+    <a href="/topic-explorer" class="{{ 'active' if active=='topic' else '' }}"><span class="num">[02]</span> Topic Explorer</a>
+    <a href="/trend-dashboard"class="{{ 'active' if active=='trend' else '' }}"><span class="num">[03]</span> Trend Dashboard</a>
+    <a href="/xai-dashboard"  class="{{ 'active' if active=='xai'   else '' }}"><span class="num">[04]</span> Explainable AI</a>
+    <a href="/research-gap"   class="{{ 'active' if active=='gap'   else '' }}"><span class="num">[05]</span> Research Gap</a>
+  </nav>
+  <div class="sidebar-foot">
+    <p>MODEL: BERTOPIC · SHAP · LIME</p>
+  </div>
+</aside>
+<main class="main">
+  {% block content %}{% endblock %}
+</main>
+</body>
+</html>

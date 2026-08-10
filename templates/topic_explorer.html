@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block content %}
+<p class="page-title">Topic Explorer</p>
+<p class="page-sub">Browse discovered ML research topics and their trends</p>
+
+<form method="get" action="/topic-explorer">
+  <label class="label-eyebrow">Select a Research Topic</label>
+  <select name="topic" onchange="this.form.submit()">
+    {% for t in topics %}
+    <option value="{{ t }}" {{ 'selected' if t == selected_topic else '' }}>{{ t }}</option>
+    {% endfor %}
+  </select>
+</form>
+
+<div class="metrics" style="grid-template-columns:repeat(2,1fr)">
+  <div class="metric-card frame">
+    <div class="value">{{ num_papers }}</div>
+    <div class="label">Number of Papers</div>
+  </div>
+  <div class="metric-card frame">
+    <div class="value">{{ avg_conf }}</div>
+    <div class="label">Avg. Confidence</div>
+  </div>
+</div>
+
+{% if not model_missing and keywords %}
+<p class="section-title">Top Keywords</p>
+<div class="pills">
+  {% for kw in keywords %}
+  <span class="pill">{{ kw }}</span>
+  {% endfor %}
+</div>
+{% endif %}
+
+<p class="section-title">Publication Trend</p>
+<div class="chart-box frame">
+  <div id="trend-chart" style="height:280px"></div>
+</div>
+
+<p class="section-title">Representative Papers</p>
+<div class="chart-box frame" style="padding:0">
+  <table class="data-table">
+    <thead><tr><th>Title</th><th>Authors</th><th>Year</th></tr></thead>
+    <tbody>
+      {% for p in papers %}
+      <tr>
+        <td>{{ p.Title[:70] }}{% if p.Title|length > 70 %}…{% endif %}</td>
+        <td>{{ p.Authors[:40] if p.Authors else 'N/A' }}{% if p.Authors and p.Authors|length > 40 %}…{% endif %}</td>
+        <td>{{ p.Year }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<script type="application/json" id="chart-data">{{ chart_json | safe }}</script>
+<script>
+  var fig = JSON.parse(document.getElementById('chart-data').textContent);
+  Plotly.newPlot('trend-chart', fig.data, fig.layout, {responsive: true});
+</script>
+{% endblock %}
