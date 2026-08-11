@@ -139,7 +139,7 @@ export function ArxivCollectForm({
     }
     const sample = sampleSize.trim();
     if (sample && !/^[1-9]\d*$/.test(sample)) {
-      errs.sampleSize = "Enter a positive whole number, or leave blank to collect all papers.";
+      errs.sampleSize = "Enter a positive whole number, or leave blank to collect all papers for each year.";
     }
     const name = filename.trim();
     if (!name) {
@@ -165,7 +165,7 @@ export function ArxivCollectForm({
         category,
         start_year: Number(startYear),
         end_year: Number(endYear),
-        sample_size: sampleSize.trim() ? Number(sampleSize.trim()) : null,
+        sample_size_per_year: sampleSize.trim() ? Number(sampleSize.trim()) : null,
         filename: filename.trim(),
       });
       setActiveDataset(resp.data);
@@ -208,13 +208,13 @@ export function ArxivCollectForm({
 
         <div>
           <label htmlFor="arxiv-sample-size" className="label">
-            Sample Size <span className="text-slate-400">(optional)</span>
+            Sample Size for Each Year <span className="text-slate-400">(optional)</span>
           </label>
           <input
             id="arxiv-sample-size"
             type="text"
             inputMode="numeric"
-            placeholder="e.g. 5000 — leave blank for all papers"
+            placeholder="e.g. 500 per year — leave blank for all papers"
             className={`input ${errors.sampleSize ? "border-rose-400" : ""}`}
             value={sampleSize}
             onChange={(e) => setSampleSize(e.target.value)}

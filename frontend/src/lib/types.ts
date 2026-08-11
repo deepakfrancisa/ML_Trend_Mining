@@ -49,7 +49,7 @@ export interface Dataset {
   arxiv_category: string | null;
   arxiv_start_year: number | null;
   arxiv_end_year: number | null;
-  arxiv_sample_size: number | null;
+  arxiv_sample_size_per_year: number | null;
 }
 
 export interface Analysis {

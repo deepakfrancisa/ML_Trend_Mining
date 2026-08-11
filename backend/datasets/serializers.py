@@ -26,7 +26,7 @@ class DatasetSerializer(serializers.ModelSerializer):
             "missing_years", "valid_records", "encoding_used",
             "validation_status", "validation_errors", "is_demo", "upload_date", "updated_at",
             "source", "collection_status", "collection_progress", "collection_error",
-            "arxiv_category", "arxiv_start_year", "arxiv_end_year", "arxiv_sample_size",
+            "arxiv_category", "arxiv_start_year", "arxiv_end_year", "arxiv_sample_size_per_year",
         ]
         read_only_fields = [f for f in fields if f != "filename"]
 
@@ -49,7 +49,7 @@ class ArxivCollectSerializer(serializers.Serializer):
     category = serializers.ChoiceField(choices=list(ARXIV_CATEGORIES.keys()))
     start_year = serializers.IntegerField(min_value=ARXIV_MIN_YEAR, max_value=date.today().year)
     end_year = serializers.IntegerField(min_value=ARXIV_MIN_YEAR, max_value=date.today().year)
-    sample_size = serializers.IntegerField(required=False, allow_null=True, min_value=1)
+    sample_size_per_year = serializers.IntegerField(required=False, allow_null=True, min_value=1)
     filename = serializers.CharField(max_length=255)
 
     def validate_filename(self, value):

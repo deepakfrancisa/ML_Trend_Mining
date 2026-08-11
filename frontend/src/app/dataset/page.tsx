@@ -141,6 +141,7 @@ function DatasetContent() {
   const [uploading, setUploading] = useState(false);
   const [progress, setProgress] = useState(0);
   const [starting, setStarting] = useState<number | null>(null);
+  const [deletingId, setDeletingId] = useState<number | null>(null);
   const [mode, setMode] = useState<AcquisitionMode>("upload");
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { show } = useToast();
@@ -195,6 +196,26 @@ function DatasetContent() {
       show(apiErrorMessage(err, "Could not start analysis."), "error");
     } finally {
       setStarting(null);
+    }
+  }
+
+  async function handleDelete(dataset: Dataset) {
+    if (
+      !window.confirm(
+        `Delete "${dataset.filename}"? Any analyses run on this dataset will be deleted too. This cannot be undone.`
+      )
+    ) {
+      return;
+    }
+    setDeletingId(dataset.id);
+    try {
+      await api.delete(`/api/datasets/${dataset.id}/`);
+      setDatasets((prev) => prev.filter((d) => d.id !== dataset.id));
+      show("Dataset deleted.", "success");
+    } catch (err) {
+      show(apiErrorMessage(err, "Could not delete dataset."), "error");
+    } finally {
+      setDeletingId(null);
     }
   }
 
@@ -314,6 +335,13 @@ function DatasetContent() {
                             {starting === d.id ? "Starting..." : "Start Research Analysis"}
                           </button>
                         )}
+                        <button
+                          className="text-rose-600 hover:underline disabled:opacity-50"
+                          onClick={() => handleDelete(d)}
+                          disabled={deletingId === d.id}
+                        >
+                          {deletingId === d.id ? "Deleting..." : "Delete"}
+                        </button>
                       </div>
                     </div>
 

@@ -166,7 +166,7 @@ class ArxivCollectView(APIView):
             arxiv_category=data["category"],
             arxiv_start_year=data["start_year"],
             arxiv_end_year=data["end_year"],
-            arxiv_sample_size=data.get("sample_size"),
+            arxiv_sample_size_per_year=data.get("sample_size_per_year"),
         )
 
         start_arxiv_collection(dataset)

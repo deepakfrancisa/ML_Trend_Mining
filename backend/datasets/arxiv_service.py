@@ -30,7 +30,7 @@ def start_arxiv_collection(dataset: Dataset):
                 "category": dataset.arxiv_category,
                 "start_year": dataset.arxiv_start_year,
                 "end_year": dataset.arxiv_end_year,
-                "sample_size": dataset.arxiv_sample_size,
+                "sample_size_per_year": dataset.arxiv_sample_size_per_year,
                 "callback_url": callback_url,
                 "callback_token": settings.ML_SERVICE_CALLBACK_TOKEN,
             },

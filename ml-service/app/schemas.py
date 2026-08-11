@@ -22,6 +22,6 @@ class ArxivCollectRequest(BaseModel):
     category: str
     start_year: int
     end_year: int
-    sample_size: int | None = None
+    sample_size_per_year: int | None = None
     callback_url: str
     callback_token: str

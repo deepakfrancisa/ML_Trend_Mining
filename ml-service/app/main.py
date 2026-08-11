@@ -57,7 +57,7 @@ def arxiv_collect(req: ArxivCollectRequest):
         category=req.category,
         start_year=req.start_year,
         end_year=req.end_year,
-        sample_size=req.sample_size,
+        sample_size_per_year=req.sample_size_per_year,
         callback_url=req.callback_url,
         callback_token=req.callback_token,
     )

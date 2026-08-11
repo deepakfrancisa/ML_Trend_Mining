@@ -44,7 +44,7 @@ class Dataset(models.Model):
     arxiv_category = models.CharField(max_length=32, blank=True, null=True)
     arxiv_start_year = models.IntegerField(blank=True, null=True)
     arxiv_end_year = models.IntegerField(blank=True, null=True)
-    arxiv_sample_size = models.IntegerField(blank=True, null=True)
+    arxiv_sample_size_per_year = models.IntegerField(blank=True, null=True)
 
     # Column mapping (auto-detected or user-supplied)
     title_column = models.CharField(max_length=255, blank=True, null=True)
