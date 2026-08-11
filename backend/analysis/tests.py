@@ -76,6 +76,18 @@ class AnalysisIsolationTests(APITestCase):
         resp = self.client.get(f"/api/analysis/{self.analysis.id}/summary/")
         self.assertEqual(resp.status_code, status.HTTP_404_NOT_FOUND)
 
+    def test_owner_can_delete_analysis(self):
+        analysis_id = self.analysis.id
+        resp = self.client.delete(f"/api/analysis/{analysis_id}/")
+        self.assertEqual(resp.status_code, status.HTTP_204_NO_CONTENT)
+        self.assertFalse(Analysis.objects.filter(pk=analysis_id).exists())
+
+    def test_other_user_cannot_delete_analysis(self):
+        self.client.force_authenticate(user=self.user_b)
+        resp = self.client.delete(f"/api/analysis/{self.analysis.id}/")
+        self.assertEqual(resp.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertTrue(Analysis.objects.filter(pk=self.analysis.id).exists())
+
 
 class InternalCallbackAuthTests(APITestCase):
     def setUp(self):

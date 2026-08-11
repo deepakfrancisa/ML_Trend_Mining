@@ -62,6 +62,11 @@ class AnalysisDetailView(APIView):
         analysis = get_owned_analysis(request, pk)
         return Response(AnalysisSerializer(analysis).data)
 
+    def delete(self, request, pk):
+        analysis = get_owned_analysis(request, pk)
+        analysis.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
 
 class AnalysisStatusView(APIView):
     permission_classes = [IsAuthenticated]

@@ -1,7 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { useState } from "react";
+import api, { apiErrorMessage } from "@/lib/api";
+import { useToast } from "./Toast";
 
 interface NavItem {
   label: string;
@@ -42,6 +45,23 @@ export function GlobalSidebar() {
 
 export function AnalysisSidebar({ analysisId, analysisCode }: { analysisId: number; analysisCode?: string }) {
   const base = `/analysis/${analysisId}`;
+  const router = useRouter();
+  const { show } = useToast();
+  const [deleting, setDeleting] = useState(false);
+
+  async function handleDelete() {
+    if (!window.confirm(`Delete analysis ${analysisCode ?? analysisId}? This cannot be undone.`)) return;
+    setDeleting(true);
+    try {
+      await api.delete(`/api/analysis/${analysisId}/`);
+      show("Analysis deleted.", "success");
+      router.push("/dashboard");
+    } catch (err) {
+      show(apiErrorMessage(err, "Could not delete analysis."), "error");
+      setDeleting(false);
+    }
+  }
+
   const globalItems: NavItem[] = [
     { label: "Dashboard", href: "/dashboard" },
     { label: "Datasets", href: "/dataset" },
@@ -79,6 +99,15 @@ export function AnalysisSidebar({ analysisId, analysisCode }: { analysisId: numb
             <NavLink key={item.href} item={item} />
           ))}
         </nav>
+      </div>
+      <div className="mt-4 border-t border-slate-200 pt-3">
+        <button
+          onClick={handleDelete}
+          disabled={deleting}
+          className="block w-full rounded-lg px-3 py-2 text-left text-sm text-rose-600 hover:bg-rose-50 disabled:opacity-50"
+        >
+          {deleting ? "Deleting..." : "Delete Analysis"}
+        </button>
       </div>
     </aside>
   );

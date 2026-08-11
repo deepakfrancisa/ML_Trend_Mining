@@ -6,7 +6,8 @@ import RequireAuth from "@/components/RequireAuth";
 import TopNav from "@/components/TopNav";
 import { GlobalSidebar } from "@/components/Sidebar";
 import { useAuth } from "@/lib/AuthContext";
-import api from "@/lib/api";
+import api, { apiErrorMessage } from "@/lib/api";
+import { useToast } from "@/components/Toast";
 import { Analysis, Dataset } from "@/lib/types";
 
 const DESIGNATION_LABELS: Record<string, string> = {
@@ -30,9 +31,11 @@ function StatusBadge({ status }: { status: string }) {
 
 function DashboardContent() {
   const { user } = useAuth();
+  const { show } = useToast();
   const [datasets, setDatasets] = useState<Dataset[]>([]);
   const [analyses, setAnalyses] = useState<Analysis[]>([]);
   const [loading, setLoading] = useState(true);
+  const [deletingId, setDeletingId] = useState<number | null>(null);
 
   useEffect(() => {
     Promise.all([api.get<Dataset[]>("/api/datasets/"), api.get<Analysis[]>("/api/analysis/")])
@@ -42,6 +45,20 @@ function DashboardContent() {
       })
       .finally(() => setLoading(false));
   }, []);
+
+  async function handleDelete(analysis: Analysis) {
+    if (!window.confirm(`Delete analysis ${analysis.code}? This cannot be undone.`)) return;
+    setDeletingId(analysis.id);
+    try {
+      await api.delete(`/api/analysis/${analysis.id}/`);
+      setAnalyses((prev) => prev.filter((a) => a.id !== analysis.id));
+      show("Analysis deleted.", "success");
+    } catch (err) {
+      show(apiErrorMessage(err, "Could not delete analysis."), "error");
+    } finally {
+      setDeletingId(null);
+    }
+  }
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -125,16 +142,25 @@ function DashboardContent() {
                         <td>{a.total_topics || "-"}</td>
                         <td>{new Date(a.created_at).toLocaleDateString()}</td>
                         <td>
-                          <Link
-                            href={
-                              a.status === "completed"
-                                ? `/analysis/${a.id}/summary`
-                                : `/analysis/${a.id}/status`
-                            }
-                            className="text-brand-700 hover:underline"
-                          >
-                            View
-                          </Link>
+                          <div className="flex items-center gap-3">
+                            <Link
+                              href={
+                                a.status === "completed"
+                                  ? `/analysis/${a.id}/summary`
+                                  : `/analysis/${a.id}/status`
+                              }
+                              className="text-brand-700 hover:underline"
+                            >
+                              View
+                            </Link>
+                            <button
+                              onClick={() => handleDelete(a)}
+                              disabled={deletingId === a.id}
+                              className="text-rose-600 hover:underline disabled:opacity-50"
+                            >
+                              {deletingId === a.id ? "Deleting..." : "Delete"}
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     ))}
