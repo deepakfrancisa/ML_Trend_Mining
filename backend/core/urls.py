@@ -9,6 +9,7 @@ urlpatterns = [
     path("api/datasets/", include("datasets.urls")),
     path("api/analysis/", include("analysis.urls")),
     path("api/internal/", include("analysis.internal_urls")),
+    path("api/internal/datasets/", include("datasets.internal_urls")),
     path("api/assistant/", include("assistant.urls")),
     path("api/admin/", include("adminpanel.urls")),
 ]

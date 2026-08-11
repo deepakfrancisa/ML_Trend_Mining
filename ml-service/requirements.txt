@@ -2,11 +2,13 @@ fastapi
 uvicorn[standard]
 python-multipart
 requests
+arxiv
 pandas
 numpy
 nltk
 scikit-learn
 sentence-transformers
+optimum[onnxruntime]
 bertopic
 umap-learn
 hdbscan

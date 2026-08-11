@@ -1,3 +1,6 @@
+from datetime import timedelta
+
+from django.utils import timezone
 from rest_framework import generics, status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -5,11 +8,32 @@ from rest_framework.views import APIView
 
 from core.permissions import IsOwner
 
+from .arxiv_service import start_arxiv_collection
 from .models import Dataset
-from .serializers import ColumnMappingSerializer, DatasetSerializer
-from .validation import build_validation_report, detect_columns, read_csv_any_encoding
+from .serializers import ArxivCollectSerializer, ColumnMappingSerializer, DatasetSerializer
+from .validation import build_validation_report, read_dataset_any_format, run_dataset_validation
 
 ALLOWED_EXTENSIONS = {".csv"}
+_run_validation = run_dataset_validation
+
+# Safety net: an arXiv collection is time-boxed to ~2 minutes on the ml-service
+# side, but if that job ever crashes, gets killed by a redeploy, or its
+# callback can't reach Django, the row would otherwise stay "collecting"
+# forever with a spinner that never resolves. Any row still queued/collecting
+# well past the expected budget is self-healed to "failed" the next time it's
+# read, so the frontend always eventually reaches a terminal state.
+COLLECTION_TIMEOUT = timedelta(minutes=3)
+
+
+def _fail_stale_collections():
+    Dataset.objects.filter(
+        source=Dataset.Source.ARXIV,
+        collection_status__in=[Dataset.CollectionStatus.QUEUED, Dataset.CollectionStatus.COLLECTING],
+        upload_date__lt=timezone.now() - COLLECTION_TIMEOUT,
+    ).update(
+        collection_status=Dataset.CollectionStatus.FAILED,
+        collection_error="Dataset collection timed out. Please try again.",
+    )
 
 
 class DatasetListView(generics.ListAPIView):
@@ -17,6 +41,7 @@ class DatasetListView(generics.ListAPIView):
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
+        _fail_stale_collections()
         return Dataset.objects.filter(user=self.request.user)
 
 
@@ -25,48 +50,8 @@ class DatasetDetailView(generics.RetrieveDestroyAPIView):
     permission_classes = [IsAuthenticated, IsOwner]
 
     def get_queryset(self):
+        _fail_stale_collections()
         return Dataset.objects.filter(user=self.request.user)
-
-
-def _run_validation(dataset: Dataset):
-    """Read the stored CSV, auto-detect columns (respecting any already-set
-    mapping), and populate the validation report fields on `dataset`."""
-    df, encoding = read_csv_any_encoding(dataset.file.path)
-    dataset.encoding_used = encoding
-    dataset.available_columns = list(df.columns)
-
-    auto = detect_columns(df.columns)
-    mapping = {
-        "title_column": dataset.title_column or auto["title_column"],
-        "abstract_column": dataset.abstract_column or auto["abstract_column"],
-        "year_column": dataset.year_column or auto["year_column"],
-        "author_column": dataset.author_column or auto["author_column"],
-        "category_column": dataset.category_column or auto["category_column"],
-    }
-    for key, value in mapping.items():
-        setattr(dataset, key, value)
-
-    if not mapping["title_column"] and not mapping["abstract_column"]:
-        dataset.validation_status = Dataset.ValidationStatus.NEEDS_MAPPING
-        dataset.validation_errors = [
-            "Could not automatically identify a title or abstract column. "
-            "Please map the columns manually."
-        ]
-        return dataset
-
-    report = build_validation_report(df, mapping)
-    dataset.total_records = report["total_records"]
-    dataset.duplicate_records = report["duplicate_records"]
-    dataset.missing_abstracts = report["missing_abstracts"]
-    dataset.missing_titles = report["missing_titles"]
-    dataset.missing_years = report["missing_years"]
-    dataset.valid_records = report["valid_records"]
-    dataset.validation_errors = report["errors"]
-    dataset.validation_status = (
-        Dataset.ValidationStatus.INVALID if report["valid_records"] == 0
-        else Dataset.ValidationStatus.VALID
-    )
-    return dataset
 
 
 class DatasetUploadView(APIView):
@@ -121,7 +106,7 @@ class DatasetColumnMappingView(APIView):
                 setattr(dataset, field, value)
 
         try:
-            df, encoding = read_csv_any_encoding(dataset.file.path)
+            df, encoding = read_dataset_any_format(dataset.file.path)
             dataset.encoding_used = encoding
             mapping = {
                 "title_column": dataset.title_column,
@@ -148,3 +133,45 @@ class DatasetColumnMappingView(APIView):
 
         dataset.save()
         return Response(DatasetSerializer(dataset, context={"request": request}).data)
+
+
+class ArxivCollectView(APIView):
+    """Starts an async job that fetches papers from arXiv and turns them into a
+    Dataset, mirroring the upload flow but sourced from the arXiv API instead
+    of a user-supplied file."""
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        _fail_stale_collections()
+        if Dataset.objects.filter(
+            user=request.user,
+            source=Dataset.Source.ARXIV,
+            collection_status__in=[Dataset.CollectionStatus.QUEUED, Dataset.CollectionStatus.COLLECTING],
+        ).exists():
+            return Response(
+                {"detail": "A dataset is already being prepared. Please wait for it to finish."},
+                status=status.HTTP_409_CONFLICT,
+            )
+
+        serializer = ArxivCollectSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+
+        dataset = Dataset.objects.create(
+            user=request.user,
+            filename=data["filename"],
+            source=Dataset.Source.ARXIV,
+            collection_status=Dataset.CollectionStatus.QUEUED,
+            arxiv_category=data["category"],
+            arxiv_start_year=data["start_year"],
+            arxiv_end_year=data["end_year"],
+            arxiv_sample_size=data.get("sample_size"),
+        )
+
+        start_arxiv_collection(dataset)
+
+        return Response(
+            DatasetSerializer(dataset, context={"request": request}).data,
+            status=status.HTTP_202_ACCEPTED,
+        )

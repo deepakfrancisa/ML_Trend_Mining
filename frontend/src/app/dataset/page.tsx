@@ -8,8 +8,10 @@ import { GlobalSidebar } from "@/components/Sidebar";
 import api, { apiErrorMessage } from "@/lib/api";
 import { useToast } from "@/components/Toast";
 import { Dataset } from "@/lib/types";
+import { ArxivCollectForm } from "@/components/ArxivCollectForm";
 
 const MAX_FILE_MB = 100;
+type AcquisitionMode = "upload" | "arxiv";
 
 function ValidationReport({ dataset }: { dataset: Dataset }) {
   const isValid = dataset.validation_status === "valid";
@@ -111,12 +113,35 @@ function ColumnMappingForm({
   );
 }
 
+function CollectionStatusCard({ dataset }: { dataset: Dataset }) {
+  if (dataset.collection_status === "failed") {
+    return (
+      <div className="mt-4 rounded-lg border border-rose-200 bg-rose-50 p-4">
+        <h3 className="text-sm font-semibold text-rose-800">Dataset preparation failed</h3>
+        <p className="mt-1 text-xs text-rose-700">{dataset.collection_error || "An unknown error occurred."}</p>
+      </div>
+    );
+  }
+  return (
+    <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-4">
+      <div className="flex items-center gap-2">
+        <span className="h-2 w-2 animate-pulse rounded-full bg-amber-500" />
+        <h3 className="text-sm font-semibold text-amber-800">
+          {dataset.collection_status === "queued" ? "Queued for collection…" : "Collecting from arXiv…"}
+        </h3>
+      </div>
+      <p className="mt-1 text-xs text-amber-700">This usually finishes in under 2 minutes.</p>
+    </div>
+  );
+}
+
 function DatasetContent() {
   const [datasets, setDatasets] = useState<Dataset[]>([]);
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
   const [progress, setProgress] = useState(0);
   const [starting, setStarting] = useState<number | null>(null);
+  const [mode, setMode] = useState<AcquisitionMode>("upload");
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { show } = useToast();
   const router = useRouter();
@@ -177,6 +202,14 @@ function DatasetContent() {
     setDatasets((prev) => prev.map((d) => (d.id === updated.id ? updated : d)));
   }
 
+  function upsertDataset(updated: Dataset) {
+    setDatasets((prev) =>
+      prev.some((d) => d.id === updated.id)
+        ? prev.map((d) => (d.id === updated.id ? updated : d))
+        : [updated, ...prev]
+    );
+  }
+
   return (
     <div className="flex min-h-screen flex-col">
       <TopNav />
@@ -184,71 +217,124 @@ function DatasetContent() {
         <GlobalSidebar />
         <main className="flex-1 p-6">
           <h1 className="text-xl font-semibold text-slate-900">Datasets</h1>
-          <p className="mt-1 text-sm text-slate-500">Upload a research-paper CSV dataset to begin analysis.</p>
+          <p className="mt-1 text-sm text-slate-500">
+            Bring in a research-paper dataset by uploading a file, or collect one directly from arXiv.
+          </p>
 
-          <div
-            className="card mt-6 border-2 border-dashed border-slate-300 p-8 text-center"
-            onDragOver={(e) => e.preventDefault()}
-            onDrop={(e) => {
-              e.preventDefault();
-              const file = e.dataTransfer.files?.[0];
-              if (file) handleFile(file);
-            }}
-          >
-            <p className="text-sm text-slate-600">Drag and drop a .csv file here, or</p>
-            <button className="btn-primary mt-3" onClick={() => fileInputRef.current?.click()} disabled={uploading}>
-              {uploading ? `Uploading... ${progress}%` : "Upload Dataset"}
+          <div className="mt-6 inline-flex rounded-lg border border-slate-200 bg-white p-1">
+            <button
+              className={`rounded-md px-4 py-1.5 text-sm font-medium transition ${
+                mode === "upload" ? "bg-brand-800 text-white" : "text-slate-600 hover:bg-slate-50"
+              }`}
+              onClick={() => setMode("upload")}
+            >
+              Upload Dataset
             </button>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept=".csv"
-              className="hidden"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) handleFile(file);
-                e.target.value = "";
-              }}
-            />
-            <p className="mt-2 text-xs text-slate-400">Accepted format: .csv &middot; Max size: {MAX_FILE_MB}MB</p>
+            <button
+              className={`rounded-md px-4 py-1.5 text-sm font-medium transition ${
+                mode === "arxiv" ? "bg-brand-800 text-white" : "text-slate-600 hover:bg-slate-50"
+              }`}
+              onClick={() => setMode("arxiv")}
+            >
+              Fetch from arXiv
+            </button>
           </div>
 
-          <div className="mt-8 space-y-6">
+          {mode === "upload" ? (
+            <div
+              className="card mt-4 border-2 border-dashed border-slate-300 p-8 text-center"
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={(e) => {
+                e.preventDefault();
+                const file = e.dataTransfer.files?.[0];
+                if (file) handleFile(file);
+              }}
+            >
+              <p className="text-sm text-slate-600">Drag and drop a .csv file here, or</p>
+              <button className="btn-primary mt-3" onClick={() => fileInputRef.current?.click()} disabled={uploading}>
+                {uploading ? `Uploading... ${progress}%` : "Upload Dataset"}
+              </button>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".csv"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) handleFile(file);
+                  e.target.value = "";
+                }}
+              />
+              <p className="mt-2 text-xs text-slate-400">Accepted format: .csv &middot; Max size: {MAX_FILE_MB}MB</p>
+            </div>
+          ) : (
+            <ArxivCollectForm datasets={datasets} onDatasetUpdate={upsertDataset} />
+          )}
+
+          <h2 className="mt-8 text-sm font-semibold text-slate-700">Your Datasets</h2>
+          <div className="mt-3 space-y-6">
             {loading ? (
               <p className="text-sm text-slate-400">Loading datasets...</p>
             ) : datasets.length === 0 ? (
               <p className="text-sm text-slate-400">No datasets uploaded yet.</p>
             ) : (
-              datasets.map((d) => (
-                <div key={d.id} className="card p-5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <h2 className="font-medium text-slate-900">
-                        {d.filename} {d.is_demo && <span className="badge bg-brand-100 text-brand-700 ml-2">demo</span>}
-                      </h2>
-                      <p className="text-xs text-slate-400">
-                        {(d.file_size / 1024 / 1024).toFixed(2)} MB · Uploaded{" "}
-                        {new Date(d.upload_date).toLocaleString()}
-                      </p>
+              datasets.map((d) => {
+                const isCollecting = d.source === "arxiv" && d.collection_status !== "completed";
+                return (
+                  <div key={d.id} className="card p-5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <h2 className="font-medium text-slate-900">
+                          {d.filename}{" "}
+                          {d.is_demo && <span className="badge bg-brand-100 text-brand-700 ml-2">demo</span>}
+                          {d.source === "arxiv" && (
+                            <span className="badge bg-slate-100 text-slate-600 ml-2">arXiv</span>
+                          )}
+                        </h2>
+                        <p className="text-xs text-slate-400">
+                          {isCollecting
+                            ? `Requested ${new Date(d.upload_date).toLocaleString()}`
+                            : `${(d.file_size / 1024 / 1024).toFixed(2)} MB · ${
+                                d.source === "arxiv" ? "Collected" : "Uploaded"
+                              } ${new Date(d.upload_date).toLocaleString()}`}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        {!isCollecting && d.file_url && (
+                          <a href={d.file_url} className="btn-secondary" download>
+                            Download
+                          </a>
+                        )}
+                        {d.validation_status === "valid" && !isCollecting && (
+                          <button
+                            className="btn-primary"
+                            onClick={() => startAnalysis(d.id)}
+                            disabled={starting === d.id}
+                          >
+                            {starting === d.id ? "Starting..." : "Start Research Analysis"}
+                          </button>
+                        )}
+                      </div>
                     </div>
-                    {d.validation_status === "valid" && (
-                      <button
-                        className="btn-primary"
-                        onClick={() => startAnalysis(d.id)}
-                        disabled={starting === d.id}
-                      >
-                        {starting === d.id ? "Starting..." : "Start Research Analysis"}
-                      </button>
+
+                    {isCollecting ? (
+                      <CollectionStatusCard dataset={d} />
+                    ) : d.validation_status === "needs_mapping" ? (
+                      <ColumnMappingForm dataset={d} onMapped={updateDataset} />
+                    ) : (
+                      <>
+                        {d.source === "arxiv" && d.collection_progress?.capped && (
+                          <p className="mt-3 text-xs text-slate-400">
+                            Collection was capped by the platform&apos;s 2-minute time budget — this dataset may not
+                            include every matching paper.
+                          </p>
+                        )}
+                        <ValidationReport dataset={d} />
+                      </>
                     )}
                   </div>
-
-                  {d.validation_status === "needs_mapping" ? (
-                    <ColumnMappingForm dataset={d} onMapped={updateDataset} />
-                  ) : (
-                    <ValidationReport dataset={d} />
-                  )}
-                </div>
-              ))
+                );
+              })
             )}
           </div>
         </main>

@@ -17,10 +17,34 @@ class Dataset(models.Model):
         VALID = "valid", "Valid"
         INVALID = "invalid", "Invalid"
 
+    class Source(models.TextChoices):
+        UPLOAD = "upload", "Uploaded File"
+        ARXIV = "arxiv", "arXiv Collection"
+
+    class CollectionStatus(models.TextChoices):
+        QUEUED = "queued", "Queued"
+        COLLECTING = "collecting", "Collecting"
+        COMPLETED = "completed", "Completed"
+        FAILED = "failed", "Failed"
+
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="datasets")
     filename = models.CharField(max_length=255)
-    file = models.FileField(upload_to=dataset_upload_path, max_length=500)
+    file = models.FileField(upload_to=dataset_upload_path, max_length=500, blank=True)
     file_size = models.BigIntegerField(default=0)
+
+    # Where the dataset came from (section: two dataset-acquisition options)
+    source = models.CharField(max_length=10, choices=Source.choices, default=Source.UPLOAD)
+    collection_status = models.CharField(
+        max_length=16, choices=CollectionStatus.choices, default=CollectionStatus.COMPLETED
+    )
+    collection_progress = models.JSONField(default=dict, blank=True)
+    collection_error = models.TextField(blank=True, null=True)
+
+    # arXiv collection parameters (only set when source == arxiv)
+    arxiv_category = models.CharField(max_length=32, blank=True, null=True)
+    arxiv_start_year = models.IntegerField(blank=True, null=True)
+    arxiv_end_year = models.IntegerField(blank=True, null=True)
+    arxiv_sample_size = models.IntegerField(blank=True, null=True)
 
     # Column mapping (auto-detected or user-supplied)
     title_column = models.CharField(max_length=255, blank=True, null=True)

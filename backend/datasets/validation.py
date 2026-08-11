@@ -29,6 +29,54 @@ def read_csv_any_encoding(file_path):
     raise ValueError(f"Could not decode CSV with any supported encoding: {last_error}")
 
 
+def run_dataset_validation(dataset):
+    """Read the stored dataset file, auto-detect columns (respecting any already-set
+    mapping), and populate the validation report fields on `dataset` in place.
+    Shared by the upload flow and the arXiv collection job."""
+    df, encoding = read_dataset_any_format(dataset.file.path)
+    dataset.encoding_used = encoding
+    dataset.available_columns = list(df.columns)
+
+    auto = detect_columns(df.columns)
+    mapping = {
+        "title_column": dataset.title_column or auto["title_column"],
+        "abstract_column": dataset.abstract_column or auto["abstract_column"],
+        "year_column": dataset.year_column or auto["year_column"],
+        "author_column": dataset.author_column or auto["author_column"],
+        "category_column": dataset.category_column or auto["category_column"],
+    }
+    for key, value in mapping.items():
+        setattr(dataset, key, value)
+
+    if not mapping["title_column"] and not mapping["abstract_column"]:
+        dataset.validation_status = "needs_mapping"
+        dataset.validation_errors = [
+            "Could not automatically identify a title or abstract column. "
+            "Please map the columns manually."
+        ]
+        return dataset
+
+    report = build_validation_report(df, mapping)
+    dataset.total_records = report["total_records"]
+    dataset.duplicate_records = report["duplicate_records"]
+    dataset.missing_abstracts = report["missing_abstracts"]
+    dataset.missing_titles = report["missing_titles"]
+    dataset.missing_years = report["missing_years"]
+    dataset.valid_records = report["valid_records"]
+    dataset.validation_errors = report["errors"]
+    dataset.validation_status = "invalid" if report["valid_records"] == 0 else "valid"
+    return dataset
+
+
+def read_dataset_any_format(file_path):
+    """Like `read_csv_any_encoding`, but also supports .json files (arXiv-collected
+    datasets may be saved as either .csv or .json)."""
+    if str(file_path).lower().endswith(".json"):
+        df = pd.read_json(file_path)
+        return df, "utf-8"
+    return read_csv_any_encoding(file_path)
+
+
 def _find_column(columns, aliases):
     lower_map = {c.lower().strip(): c for c in columns}
     for alias in aliases:

@@ -39,6 +39,17 @@ export interface Dataset {
   is_demo: boolean;
   upload_date: string;
   updated_at: string;
+  source: "upload" | "arxiv";
+  collection_status: "queued" | "collecting" | "completed" | "failed";
+  collection_progress: {
+    papers_collected?: number;
+    capped?: boolean;
+  };
+  collection_error: string | null;
+  arxiv_category: string | null;
+  arxiv_start_year: number | null;
+  arxiv_end_year: number | null;
+  arxiv_sample_size: number | null;
 }
 
 export interface Analysis {

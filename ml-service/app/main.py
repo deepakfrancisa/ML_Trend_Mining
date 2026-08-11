@@ -3,9 +3,10 @@ import logging
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
+from .arxiv_jobs import start_arxiv_collection_async
 from .jobs import start_pipeline_async
 from .pipeline.xai_explain import explain_paper
-from .schemas import ExplainRequest, ProcessRequest
+from .schemas import ArxivCollectRequest, ExplainRequest, ProcessRequest
 from .state import EXPLAIN_CACHE, JOB_STORE
 
 logging.basicConfig(level=logging.INFO)
@@ -47,6 +48,20 @@ def status(analysis_id: int):
     if job is None:
         raise HTTPException(status_code=404, detail="Unknown analysis_id")
     return job
+
+
+@app.post("/arxiv/collect", status_code=202)
+def arxiv_collect(req: ArxivCollectRequest):
+    start_arxiv_collection_async(
+        dataset_id=req.dataset_id,
+        category=req.category,
+        start_year=req.start_year,
+        end_year=req.end_year,
+        sample_size=req.sample_size,
+        callback_url=req.callback_url,
+        callback_token=req.callback_token,
+    )
+    return {"message": "Collection started", "dataset_id": req.dataset_id}
 
 
 @app.post("/explain")

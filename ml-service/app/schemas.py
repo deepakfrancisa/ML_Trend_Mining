@@ -15,3 +15,13 @@ class ProcessRequest(BaseModel):
 class ExplainRequest(BaseModel):
     analysis_id: int
     title: str
+
+
+class ArxivCollectRequest(BaseModel):
+    dataset_id: int
+    category: str
+    start_year: int
+    end_year: int
+    sample_size: int | None = None
+    callback_url: str
+    callback_token: str
