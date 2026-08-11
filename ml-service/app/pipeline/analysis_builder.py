@@ -26,12 +26,16 @@ EXPLAINABILITY_TOP_N_TOPICS = 5
 
 
 def _topic_vectors(df: pd.DataFrame, embeddings: np.ndarray, valid_topic_ids):
+    """embeddings may be a dense SBERT array or (for very large datasets,
+    see topic_modeling.LARGE_DATASET_THRESHOLD) a sparse TF-IDF matrix used
+    as a stand-in -- .mean(axis=0) on a sparse matrix returns a np.matrix,
+    so ravel() through np.asarray to normalize both cases to a 1D vector."""
     vectors = {}
     for tid in valid_topic_ids:
         mask = (df["Topic"] == tid).to_numpy()
         if mask.sum() == 0:
             continue
-        vectors[tid] = embeddings[mask].mean(axis=0)
+        vectors[tid] = np.asarray(embeddings[mask].mean(axis=0)).ravel()
     return vectors
 
 
@@ -252,11 +256,14 @@ def build_suggestions(topics_out: list, research_gaps: list):
 
 def build_explainability_insights(df: pd.DataFrame, topics_out: list):
     """Trains the SHAP/LIME-ready classifier once, then explains the single
-    most representative document for the top N topics (bounded compute)."""
+    most representative document for the top N topics (bounded compute).
+    Returns (insights, clf, vectorizer) so callers needing the classifier
+    later (e.g. for on-demand per-document explanations) don't have to
+    retrain it from scratch on the full corpus."""
     try:
         clf, vectorizer, train_df = train_explainer_classifier(df)
     except Exception:
-        return {}
+        return {}, None, None
 
     top_topics = sorted(topics_out, key=lambda t: t["document_count"], reverse=True)[:EXPLAINABILITY_TOP_N_TOPICS]
     insights = {}
@@ -277,7 +284,7 @@ def build_explainability_insights(df: pd.DataFrame, topics_out: list):
             "confidence": float(row.get("Topic_Confidence") or 0),
             "top_keywords": [{"keyword": w, "contribution": float(v)} for w, v in shap_words],
         }
-    return insights
+    return insights, clf, vectorizer
 
 
 def build_summary_content(topics_out: list, relationships: list, research_gaps: list, suggestions: list, explainability: dict):

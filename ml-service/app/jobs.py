@@ -70,16 +70,12 @@ def run_pipeline(
         suggestions = analysis_builder.build_suggestions(topics_out, research_gaps)
 
         _set_stage(analysis_id, "explainable_ai")
-        explainability = analysis_builder.build_explainability_insights(result_df, topics_out)
+        explainability, clf, vectorizer = analysis_builder.build_explainability_insights(result_df, topics_out)
 
         _set_stage(analysis_id, "summary_generation")
         summary = analysis_builder.build_summary_content(topics_out, relationships, research_gaps, suggestions, explainability)
 
-        # cache for on-demand per-document explanation requests later
-        try:
-            clf, vectorizer, _train_df = analysis_builder.train_explainer_classifier(result_df)
-        except Exception:
-            clf, vectorizer = None, None
+        # cache the already-trained classifier for on-demand per-document explanation requests later
         EXPLAIN_CACHE[analysis_id] = {"df": result_df, "clf": clf, "vectorizer": vectorizer}
 
         year_series = result_df["Year"].dropna()
