@@ -1,10 +1,13 @@
 from django.db.models import Count
+from django.shortcuts import get_object_or_404
+from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from accounts.models import User
 from analysis.models import Analysis
+from analysis.serializers import SummarySerializer
 from core.permissions import IsAdminRole
 from datasets.models import Dataset
 
@@ -64,3 +67,18 @@ class AnalysesView(APIView):
     def get(self, request):
         analyses = Analysis.objects.select_related("dataset", "dataset__user").order_by("-created_at")
         return Response(AdminAnalysisSerializer(analyses, many=True).data)
+
+
+class AdminAnalysisSummaryView(APIView):
+    """Lets an admin view the summary report of any user's analysis (not just
+    their own) -- the user-facing SummaryView in analysis/views.py enforces
+    dataset ownership, which would reject an admin looking at someone else's
+    analysis, so this is a separate, admin-scoped read."""
+
+    permission_classes = [IsAuthenticated, IsAdminRole]
+
+    def get(self, request, pk):
+        analysis = get_object_or_404(Analysis, pk=pk)
+        if not hasattr(analysis, "summary"):
+            return Response({"detail": "Summary not yet available."}, status=status.HTTP_404_NOT_FOUND)
+        return Response(SummarySerializer(analysis.summary).data)
