@@ -61,7 +61,7 @@ def generate_embeddings(texts, model_name: str = EMBEDDING_MODEL_NAME):
     return embeddings, model
 
 
-def build_topic_model(random_state: int = 42, nr_topics=50) -> BERTopic:
+def build_topic_model(random_state: int = 42, nr_topics="auto") -> BERTopic:
     umap_model = UMAP(
         n_neighbors=15,
         n_components=5,
@@ -90,6 +90,13 @@ def build_topic_model(random_state: int = 42, nr_topics=50) -> BERTopic:
         # (hdbscan.all_points_membership_vectors), which is dramatically more
         # expensive and not something this app actually uses.
         calculate_probabilities=False,
+        # "auto" (rather than a fixed count like 50) lets the number of final
+        # topics come from the data itself: HDBSCAN first finds however many
+        # natural clusters the corpus actually contains, then "auto" only
+        # merges topics that are near-duplicates of each other (BERTopic's
+        # own similarity-based reduction) instead of force-collapsing down to
+        # an arbitrary constant. A small, homogeneous dataset naturally ends
+        # up with fewer topics; a large, diverse one ends up with more.
         nr_topics=nr_topics,
         verbose=True,
     )
@@ -154,7 +161,7 @@ def _assign_topics_with_classifier(all_texts, sample_idx, sample_topics, n_docs)
     return topics.astype(int).tolist(), confidence, doc_vectors
 
 
-def run_topic_modeling(df: pd.DataFrame, nr_topics=50, random_state: int = 42):
+def run_topic_modeling(df: pd.DataFrame, nr_topics="auto", random_state: int = 42):
     texts = df["clean_text"].tolist()
     n_docs = len(texts)
     rng = np.random.RandomState(random_state)

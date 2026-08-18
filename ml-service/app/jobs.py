@@ -36,7 +36,7 @@ def run_pipeline(
     year_column: str | None,
     callback_url: str,
     callback_token: str,
-    nr_topics: int = 50,
+    nr_topics: int | str = "auto",
 ):
     try:
         _set_stage(analysis_id, "preprocessing")

@@ -9,7 +9,10 @@ class ProcessRequest(BaseModel):
     year_column: str | None = None
     callback_url: str
     callback_token: str
-    nr_topics: int = 50
+    # "auto" lets BERTopic derive the number of topics from the dataset
+    # itself (see pipeline/topic_modeling.py) instead of a fixed count; an
+    # int is still accepted for callers that want to force a specific count.
+    nr_topics: int | str = "auto"
 
 
 class ExplainRequest(BaseModel):
