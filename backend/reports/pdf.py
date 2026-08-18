@@ -18,9 +18,13 @@ from reportlab.platypus import (
     Image, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle,
 )
 
-PRIMARY = colors.HexColor("#1a3a5c")
-ACCENT = colors.HexColor("#0e7c86")
-LIGHT_BG = colors.HexColor("#f0f4f7")
+# Matches the app's teal/amber theme (frontend/tailwind.config.ts brand/accent
+# scales) -- amber is darkened to amber-700 here rather than the UI's
+# amber-600 since this is small subtitle text on a white page and needs the
+# extra contrast a screen badge doesn't.
+PRIMARY = colors.HexColor("#115e59")  # brand-800
+ACCENT = colors.HexColor("#b45309")   # amber-700
+LIGHT_BG = colors.HexColor("#eefaf7")  # light teal tint
 
 TABLE_STYLE = TableStyle([
     ("BACKGROUND", (0, 0), (-1, 0), PRIMARY),
@@ -44,7 +48,7 @@ def _topic_distribution_chart(topics):
     counts = [t.document_count for t in topics][:10][::-1]
 
     fig, ax = plt.subplots(figsize=(6.5, 3.2))
-    ax.barh(names, counts, color="#0e7c86")
+    ax.barh(names, counts, color="#0d9488")  # brand-600
     ax.set_xlabel("Papers")
     ax.tick_params(axis="y", labelsize=7)
     fig.tight_layout()
