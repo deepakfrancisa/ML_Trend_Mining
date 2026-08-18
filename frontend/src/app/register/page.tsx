@@ -69,12 +69,12 @@ export default function RegisterPage() {
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
           <label className="label">Name</label>
-          <input className="input" required value={form.name} onChange={(e) => update("name", e.target.value)} />
+          <input className="input focus:!border-teal-500 focus:!ring-teal-500" required value={form.name} onChange={(e) => update("name", e.target.value)} />
         </div>
         <div>
           <label className="label">Designation</label>
           <select
-            className="input"
+            className="input focus:!border-teal-500 focus:!ring-teal-500"
             required
             value={form.designation}
             onChange={(e) => update("designation", e.target.value)}
@@ -90,7 +90,7 @@ export default function RegisterPage() {
         <div>
           <label className="label">Institution</label>
           <input
-            className="input"
+            className="input focus:!border-teal-500 focus:!ring-teal-500"
             required
             value={form.institution}
             onChange={(e) => update("institution", e.target.value)}
@@ -100,7 +100,7 @@ export default function RegisterPage() {
           <label className="label">Email</label>
           <input
             type="email"
-            className="input"
+            className="input focus:!border-teal-500 focus:!ring-teal-500"
             required
             value={form.email}
             onChange={(e) => update("email", e.target.value)}
@@ -111,7 +111,7 @@ export default function RegisterPage() {
             <label className="label">Password</label>
             <input
               type="password"
-              className="input"
+              className="input focus:!border-teal-500 focus:!ring-teal-500"
               required
               value={form.password}
               onChange={(e) => update("password", e.target.value)}
@@ -121,7 +121,7 @@ export default function RegisterPage() {
             <label className="label">Confirm Password</label>
             <input
               type="password"
-              className="input"
+              className="input focus:!border-teal-500 focus:!ring-teal-500"
               required
               value={form.confirm_password}
               onChange={(e) => update("confirm_password", e.target.value)}
@@ -129,13 +129,13 @@ export default function RegisterPage() {
           </div>
         </div>
         {error && <p className="text-sm text-rose-600">{error}</p>}
-        <button type="submit" className="btn-primary w-full" disabled={loading}>
+        <button type="submit" className="btn-primary w-full !bg-teal-600 hover:!bg-teal-500" disabled={loading}>
           {loading ? "Creating account..." : "Register"}
         </button>
       </form>
       <p className="mt-6 text-center text-sm text-slate-500">
         Already have an account?{" "}
-        <Link href="/login" className="text-brand-700 hover:underline">
+        <Link href="/login" className="text-teal-700 hover:underline">
           Sign in
         </Link>
       </p>

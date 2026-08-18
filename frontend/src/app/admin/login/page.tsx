@@ -42,7 +42,7 @@ export default function AdminLoginPage() {
           <input
             type="email"
             required
-            className="input"
+            className="input focus:!border-teal-500 focus:!ring-teal-500"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
           />
@@ -52,13 +52,13 @@ export default function AdminLoginPage() {
           <input
             type="password"
             required
-            className="input"
+            className="input focus:!border-teal-500 focus:!ring-teal-500"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />
         </div>
         {error && <p className="text-sm text-rose-600">{error}</p>}
-        <button type="submit" className="btn-primary w-full" disabled={loading}>
+        <button type="submit" className="btn-primary w-full !bg-teal-600 hover:!bg-teal-500" disabled={loading}>
           {loading ? "Signing in..." : "Sign In as Admin"}
         </button>
       </form>
