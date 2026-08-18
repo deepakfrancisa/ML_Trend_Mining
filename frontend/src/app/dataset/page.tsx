@@ -130,7 +130,11 @@ function CollectionStatusCard({ dataset }: { dataset: Dataset }) {
           {dataset.collection_status === "queued" ? "Queued for collection…" : "Collecting from arXiv…"}
         </h3>
       </div>
-      <p className="mt-1 text-xs text-amber-700">This usually finishes in under 2 minutes.</p>
+      <p className="mt-1 text-xs text-amber-700">
+        {dataset.arxiv_sample_size_per_year
+          ? "This usually finishes in under 5 minutes."
+          : "This usually finishes in under 8 minutes."}
+      </p>
     </div>
   );
 }

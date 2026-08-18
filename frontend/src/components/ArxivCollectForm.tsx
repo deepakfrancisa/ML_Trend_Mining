@@ -68,7 +68,10 @@ function YearPicker({
 
 function progressLabel(dataset: Dataset): string {
   if (dataset.collection_status === "queued") return "Queued…";
-  if (dataset.collection_status === "collecting") return "Collecting from arXiv (usually under 8 minutes)…";
+  if (dataset.collection_status === "collecting") {
+    const budget = dataset.arxiv_sample_size_per_year ? "5" : "8";
+    return `Collecting from arXiv (usually under ${budget} minutes)…`;
+  }
   return "";
 }
 

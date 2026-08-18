@@ -16,13 +16,17 @@ from .validation import build_validation_report, read_dataset_any_format, run_da
 ALLOWED_EXTENSIONS = {".csv"}
 _run_validation = run_dataset_validation
 
-# Safety net: an arXiv collection is time-boxed to ~2 minutes on the ml-service
-# side, but if that job ever crashes, gets killed by a redeploy, or its
-# callback can't reach Django, the row would otherwise stay "collecting"
-# forever with a spinner that never resolves. Any row still queued/collecting
-# well past the expected budget is self-healed to "failed" the next time it's
-# read, so the frontend always eventually reaches a terminal state.
-COLLECTION_TIMEOUT = timedelta(minutes=3)
+# Safety net: an arXiv collection is time-boxed on the ml-service side (5
+# minutes when a sample_size_per_year is given, 8 minutes when collecting
+# every paper in the range -- see ml-service/app/arxiv_jobs.py), but if that
+# job ever crashes, gets killed by a redeploy, or its callback can't reach
+# Django, the row would otherwise stay "collecting" forever with a spinner
+# that never resolves. Any row still queued/collecting well past the longer
+# of those two budgets is self-healed to "failed" the next time it's read, so
+# the frontend always eventually reaches a terminal state. Must stay above
+# the ml-service's own 8-minute ceiling or this fires while a legitimate
+# "collect everything" job is still running.
+COLLECTION_TIMEOUT = timedelta(minutes=10)
 
 
 def _fail_stale_collections():
