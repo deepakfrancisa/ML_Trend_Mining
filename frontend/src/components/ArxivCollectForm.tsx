@@ -68,7 +68,7 @@ function YearPicker({
 
 function progressLabel(dataset: Dataset): string {
   if (dataset.collection_status === "queued") return "Queued…";
-  if (dataset.collection_status === "collecting") return "Collecting from arXiv (usually under 2 minutes)…";
+  if (dataset.collection_status === "collecting") return "Collecting from arXiv (usually under 8 minutes)…";
   return "";
 }
 

@@ -1,8 +1,9 @@
 """
 Dispatches arXiv paper collection to the FastAPI ml-service, which does the
-actual (time-boxed, <2 minute) fetching on a background thread and reports
-the result back via the internal callback -- same non-blocking dispatch
-pattern as analysis/services.py:start_ml_processing.
+actual fetching on a background thread (time-boxed to 5 minutes when a
+sample_size_per_year is given, or 8 minutes when collecting every paper in
+the range) and reports the result back via the internal callback -- same
+non-blocking dispatch pattern as analysis/services.py:start_ml_processing.
 """
 
 import logging
