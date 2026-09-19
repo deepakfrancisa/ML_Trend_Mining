@@ -55,6 +55,14 @@ export function SummaryReport({ data }: { data: Summary }) {
         {data.major_findings.major_trends && (
           <p className="mt-3 text-sm text-slate-700">{data.major_findings.major_trends}</p>
         )}
+        {typeof data.major_findings.topic_classifier_accuracy === "number" && (
+          <p className="mt-2 text-sm text-slate-700">
+            Topic classifier accuracy (held-out test set):{" "}
+            <span className="font-semibold">
+              {(data.major_findings.topic_classifier_accuracy * 100).toFixed(1)}%
+            </span>
+          </p>
+        )}
       </Section>
 
       <Section title="Topic Insights">

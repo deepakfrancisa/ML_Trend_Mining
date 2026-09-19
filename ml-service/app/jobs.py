@@ -70,11 +70,12 @@ def run_pipeline(
         suggestions = analysis_builder.build_suggestions(topics_out, research_gaps)
 
         _set_stage(analysis_id, "explainable_ai")
-        explainability, clf, vectorizer = analysis_builder.build_explainability_insights(result_df, topics_out)
+        explainability, clf, vectorizer, classifier_accuracy = analysis_builder.build_explainability_insights(result_df, topics_out)
 
         _set_stage(analysis_id, "summary_generation")
-        summary = analysis_builder.build_summary_content(topics_out, relationships, research_gaps, suggestions, explainability)
-
+        summary = analysis_builder.build_summary_content(
+            topics_out, relationships, research_gaps, suggestions, explainability, classifier_accuracy
+        )
         # cache the already-trained classifier for on-demand per-document explanation requests later
         EXPLAIN_CACHE[analysis_id] = {"df": result_df, "clf": clf, "vectorizer": vectorizer}
 
@@ -92,6 +93,7 @@ def run_pipeline(
             "suggestions": suggestions,
             "summary": summary,
             "preprocessing_samples": preprocessing_samples,
+            "topic_classifier_accuracy": classifier_accuracy,
         }
 
         _set_stage(analysis_id, "done", status="completed")

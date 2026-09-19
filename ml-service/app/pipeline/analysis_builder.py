@@ -261,9 +261,9 @@ def build_explainability_insights(df: pd.DataFrame, topics_out: list):
     later (e.g. for on-demand per-document explanations) don't have to
     retrain it from scratch on the full corpus."""
     try:
-        clf, vectorizer, train_df = train_explainer_classifier(df)
+        clf, vectorizer, train_df, accuracy = train_explainer_classifier(df)
     except Exception:
-        return {}, None, None
+        return {}, None, None, None
 
     top_topics = sorted(topics_out, key=lambda t: t["document_count"], reverse=True)[:EXPLAINABILITY_TOP_N_TOPICS]
     insights = {}
@@ -284,10 +284,10 @@ def build_explainability_insights(df: pd.DataFrame, topics_out: list):
             "confidence": float(row.get("Topic_Confidence") or 0),
             "top_keywords": [{"keyword": w, "contribution": float(v)} for w, v in shap_words],
         }
-    return insights, clf, vectorizer
+    return insights, clf, vectorizer, accuracy
 
 
-def build_summary_content(topics_out: list, relationships: list, research_gaps: list, suggestions: list, explainability: dict):
+def build_summary_content(topics_out: list, relationships: list, research_gaps: list, suggestions: list, explainability: dict, classifier_accuracy: float | None = None):
     most_covered = [t["topic_name"] for t in topics_out if t["coverage_classification"] == "most_covered"][:5]
     less_covered = [t["topic_name"] for t in topics_out if t["coverage_classification"] == "less_covered"][:5]
     emerging = sorted(
@@ -309,6 +309,7 @@ def build_summary_content(topics_out: list, relationships: list, research_gaps: 
         "less_covered_topics": less_covered,
         "emerging_topics": [t["topic_name"] for t in emerging],
         "major_trends": major_trends,
+        "topic_classifier_accuracy": round(float(classifier_accuracy), 4) if classifier_accuracy is not None else None,
     }
 
     top5_by_count = sorted(topics_out, key=lambda t: t["document_count"], reverse=True)[:5]

@@ -11,19 +11,32 @@ import shap
 from lime.lime_text import LimeTextExplainer
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import accuracy_score
+from sklearn.model_selection import train_test_split
 
 
-def train_explainer_classifier(df: pd.DataFrame, max_features: int = 3000):
+def train_explainer_classifier(df: pd.DataFrame, max_features: int = 3000, test_size: float = 0.2, random_state: int = 42):
     data = df[df["Topic"] != -1].copy()
 
     vectorizer = TfidfVectorizer(max_features=max_features)
     X = vectorizer.fit_transform(data["clean_text"])
     y = data["Topic"].astype(str)
 
+    # Hold out a test split so we can report how faithfully this surrogate
+    # classifier reproduces BERTopic's own cluster assignments.
+    X_train, X_test, y_train, y_test = train_test_split(
+        X, y, test_size=test_size, random_state=random_state, stratify=y
+    )
+
     clf = LogisticRegression(max_iter=1000)
+    clf.fit(X_train, y_train)
+    accuracy = accuracy_score(y_test, clf.predict(X_test))
+
+    # Refit on the full corpus so the classifier used for live SHAP/LIME
+    # explanations has seen every document, not just the training split.
     clf.fit(X, y)
 
-    return clf, vectorizer, data
+    return clf, vectorizer, data, accuracy
 
 
 def explain_with_shap(clf, vectorizer, text: str, top_k: int = 10):

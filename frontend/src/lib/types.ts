@@ -141,6 +141,7 @@ export interface Summary {
     less_covered_topics?: string[];
     emerging_topics?: string[];
     major_trends?: string;
+    topic_classifier_accuracy?: number | null;
   };
   topic_insights: {
     important_research_areas?: string[];

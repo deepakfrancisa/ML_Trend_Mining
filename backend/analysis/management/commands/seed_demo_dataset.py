@@ -117,10 +117,13 @@ class Command(BaseCommand):
         suggestions = build_suggestions(topics_out, research_gaps)
 
         self.stdout.write("Computing explainability insights (training TF-IDF+LogReg classifier)...")
-        explainability = build_explainability_insights(result_df, topics_out)
+        explainability, _clf, _vectorizer, classifier_accuracy = build_explainability_insights(result_df, topics_out)
+        if classifier_accuracy is not None:
+            self.stdout.write(f"Surrogate classifier accuracy on held-out split: {classifier_accuracy:.4f}")
 
-        summary = build_summary_content(topics_out, relationships, research_gaps, suggestions, explainability)
-
+        summary = build_summary_content(
+            topics_out, relationships, research_gaps, suggestions, explainability, classifier_accuracy
+        )
         preprocessing_samples = [
             {"original": str(row["Abstract"])[:400], "processed": str(row["clean_text"])[:400]}
             for _, row in result_df.head(3).iterrows()
@@ -140,6 +143,7 @@ class Command(BaseCommand):
             "suggestions": suggestions,
             "summary": summary,
             "preprocessing_samples": preprocessing_samples,
+            "topic_classifier_accuracy": classifier_accuracy,
         }
 
         self.stdout.write("Persisting results...")
